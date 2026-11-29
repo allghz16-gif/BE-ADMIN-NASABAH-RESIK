@@ -1,0 +1,33 @@
+import express = require('express');
+const router = express.Router();
+import authNasabah = require('../middleware/authNasabah');
+import __module1 = require('../middleware/upload');
+const { uploadImage } = __module1;
+import c = require('../controllers/appAuthController');
+import s = require('../controllers/appSetoranController');
+import payment = require('../controllers/paymentController');
+import notifikasi = require('../controllers/notifikasiController');
+import titikSetor = require('../controllers/titikSetorController');
+
+router.get('/me', authNasabah, c.me);
+router.put('/me', authNasabah, c.updateMe);
+router.put('/me/foto', authNasabah, uploadImage('foto-nasabah', 'foto'), c.uploadFoto);
+router.get('/jenis-sampah', authNasabah, s.jenis);
+router.get('/titik-setor', authNasabah, titikSetor.listActive);
+router.get('/setoran', authNasabah, s.riwayat);
+router.get('/setoran/:id', authNasabah, s.detail);
+router.post('/setoran', authNasabah, uploadImage('bukti-timbangan', 'bukti', { maxSize: null }), s.create);
+router.post('/payment/snap', authNasabah, payment.createSnapTopup);
+router.post('/payment/core', authNasabah, payment.createCoreTopup);
+router.get('/payment/status/:orderId', authNasabah, payment.checkStatus);
+router.get('/pencairan/metode', authNasabah, payment.getPencairanMethods);
+router.post('/pencairan/metode', authNasabah, payment.addPencairanMethod);
+router.delete('/pencairan/metode/:id', authNasabah, payment.deletePencairanMethod);
+router.put('/pencairan/metode/:id/utama', authNasabah, payment.setPrimaryPencairanMethod);
+router.post('/pencairan/tarik', authNasabah, payment.requestPencairan);
+router.get('/pencairan/riwayat', authNasabah, payment.getPencairanHistory);
+router.get('/notifikasi', authNasabah, notifikasi.list);
+router.patch('/notifikasi/baca-semua', authNasabah, notifikasi.markAllRead);
+router.patch('/notifikasi/:id/baca', authNasabah, notifikasi.markRead);
+
+export = router;
