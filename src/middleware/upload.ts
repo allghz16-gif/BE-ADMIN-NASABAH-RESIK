@@ -2,7 +2,25 @@ import fs = require('fs');
 import path = require('path');
 import crypto = require('crypto');
 import multerModule = require('multer');
+import cloudinaryModule = require('cloudinary'); // BARU
 const multer: any = multerModule;
+const cloudinary: any = cloudinaryModule.v2; // BARU
+
+// BARU: Cloudinary aktif kalau 3 variabel env terisi.
+// Kalau kosong, perilaku lama (simpan ke folder uploads/) tetap jalan.
+const useCloud = Boolean(
+  process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_SECRET
+);
+if (useCloud) {
+  cloudinary.config({
+    cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+    api_key: process.env.CLOUDINARY_API_KEY,
+    api_secret: process.env.CLOUDINARY_API_SECRET,
+    secure: true,
+  });
+}
 
 const MAX_SIZE = 2 * 1024 * 1024; // batas bawaan 2MB
 const EXT = { 'image/jpeg': '.jpg', 'image/png': '.png' };
@@ -48,7 +66,7 @@ export const uploadImage = (folder, field = 'foto', { maxSize = MAX_SIZE } = {})
   }).single(field);
 
   return (req, res, next) => {
-    upload(req, res, (err) => {
+    upload(req, res, async (err) => { // UBAH: jadi async
       if (err) {
         if (err.code === 'LIMIT_FILE_SIZE') {
           return next(httpError(`Ukuran foto maksimal ${Math.round(maxSize / 1024 / 1024)}MB`, 413));
@@ -58,6 +76,22 @@ export const uploadImage = (folder, field = 'foto', { maxSize = MAX_SIZE } = {})
       if (req.file && !isRealImage(req.file.path, req.file.mimetype)) {
         fs.unlink(req.file.path, () => {});
         return next(httpError('File bukan gambar yang valid', 400));
+      }
+
+      // BARU: kirim ke Cloudinary, hapus file sementara, lalu ganti filename/path jadi URL
+      if (useCloud && req.file) {
+        try {
+          const result = await cloudinary.uploader.upload(req.file.path, {
+            folder: `resik/${folder}`,
+            resource_type: 'image',
+          });
+          fs.unlink(req.file.path, () => {});
+          req.file.filename = result.secure_url;
+          req.file.path = result.secure_url;
+        } catch (e) {
+          fs.unlink(req.file.path, () => {});
+          return next(httpError('Upload foto gagal', 502));
+        }
       }
       next();
     });
