@@ -27,8 +27,8 @@ const cookieBase = {
   httpOnly: true,
   // Frontend admin di Vercel dan API berada pada domain berbeda.
   // SameSite=Lax tidak mengirim cookie pada fetch lintas site.
-  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-  secure: process.env.NODE_ENV === 'production',
+  sameSite: (process.env.NODE_ENV === 'production' || process.env.VERCEL) ? 'none' : 'lax',
+  secure: process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL),
   path: '/',
 };
 

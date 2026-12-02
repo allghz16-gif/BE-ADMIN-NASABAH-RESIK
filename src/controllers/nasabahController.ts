@@ -1,14 +1,15 @@
-import fs = require('fs');
-import path = require('path');
+import __upload = require('../middleware/upload');
+const { getStoredUploadPath, toUploadUrl, removeLocalUpload } = __upload;
+
 import Nasabah = require('../models/nasabahModel');
 import __module1 = require('../utils/response');
 const { success, fail } = __module1;
 
-const UPLOAD_DIR = path.join(process.cwd(), 'uploads');
+
 const FOTO_FOLDER = 'foto-nasabah';
 
 const removeFile = (relPath) => {
-  if (relPath) fs.unlink(path.join(UPLOAD_DIR, relPath), () => {});
+  removeLocalUpload(relPath);
 };
 
 // Menerima id angka (10) atau kode (NSB-0010) dan selalu mengembalikan id angka,
@@ -20,7 +21,7 @@ const parseIdentifier = (raw) => {
   return Number.isSafeInteger(id) && id > 0 ? id : null;
 };
 
-const withFotoUrl = (n) => ({ ...n, foto_url: n.foto ? `/uploads/${n.foto}` : null });
+const withFotoUrl = (n) => ({ ...n, foto_url: toUploadUrl(n.foto) });
 
 // NIK / email / telepon kembar -> pesan per kolom
 const duplicateResponse = (err, res) => {
@@ -59,7 +60,7 @@ export const detail = async (req, res) => {
 };
 
 export const create = async (req, res) => {
-  const foto = req.file ? `${FOTO_FOLDER}/${req.file.filename}` : null;
+  const foto = getStoredUploadPath(FOTO_FOLDER, req.file);
 
   try {
     const id = await Nasabah.create({ ...req.body, foto });
@@ -74,7 +75,7 @@ export const create = async (req, res) => {
 };
 
 export const update = async (req, res) => {
-  const newFoto = req.file ? `${FOTO_FOLDER}/${req.file.filename}` : undefined;
+  const newFoto = getStoredUploadPath(FOTO_FOLDER, req.file) ?? undefined;
 
   const id = parseIdentifier(req.params.id);
   const current = id ? await Nasabah.findById(id) : null;

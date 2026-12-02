@@ -1,9 +1,10 @@
-import fs = require('fs');
 import db = require('../config/db');
 import notifikasiModel = require('../models/notifikasiModel');
+import __upload = require('../middleware/upload');
+const { getStoredUploadPath, removeLocalUpload } = __upload;
 
 const fail = (req, res, status, message) => {
-  if (req.file) fs.unlink(req.file.path, () => {}); // jangan biarkan file yatim
+  if (req.file) removeLocalUpload(req.file); // jangan biarkan file yatim
   return res.status(status).json({ success: false, message });
 };
 
@@ -73,10 +74,11 @@ export const create = async (req, res, next) => {
       return [j.id, berat, j.harga_per_kg, j.poin_per_kg, subtotal, poin];
     });
 
+    const bukti = getStoredUploadPath('bukti-timbangan', req.file);
     const [s] = await conn.query(
       `INSERT INTO setoran (nasabah_id, status, sumber, total_berat, total_nilai, total_poin, bukti_timbangan, catatan)
        VALUES (?, 'verifikasi', 'app', ?, ?, ?, ?, ?)`,
-      [nasabah.id, totalBerat, totalNilai, totalPoin, `bukti-timbangan/${req.file.filename}`, req.body.catatan || null]
+      [nasabah.id, totalBerat, totalNilai, totalPoin, bukti, req.body.catatan || null]
     );
     await conn.query(
       'INSERT INTO setoran_item (setoran_id, jenis_sampah_id, berat, harga_per_kg, poin_per_kg, subtotal, poin) VALUES ?',
@@ -99,7 +101,7 @@ export const create = async (req, res, next) => {
     });
   } catch (err) {
     await conn.rollback();
-    if (req.file) fs.unlink(req.file.path, () => {});
+    if (req.file) removeLocalUpload(req.file);
     next(err);
   } finally {
     conn.release();

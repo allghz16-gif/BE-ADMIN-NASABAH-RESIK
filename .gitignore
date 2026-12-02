@@ -1,6 +1,9 @@
 node_modules
 dist
 .env
+.vercel
 migration-backups/
 uploads/*/*
 !uploads/*/.gitkeep
+.env*
+!.env.example

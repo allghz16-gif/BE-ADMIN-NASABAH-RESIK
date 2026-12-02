@@ -1,0 +1,11 @@
+node_modules
+dist
+.env
+.env.local
+.vercel
+migration-backups
+uploads
+build-errors*.txt
+ts-errors.txt
+Dockerfile
+.dockerignore

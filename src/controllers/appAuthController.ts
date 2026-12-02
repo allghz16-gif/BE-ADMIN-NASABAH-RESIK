@@ -4,12 +4,12 @@ import jwtModule = require('jsonwebtoken');
 const jwt = jwtModule as {
   sign(payload: object, secret: string, options: { expiresIn: string }): string;
 };
-import fs from 'fs';
-import path from 'path';
 import type { NextFunction, Request, Response } from 'express-serve-static-core';
 import db = require('../config/db');
 import passwordValidation = require('../validators/passwordValidator');
 import notifikasiModel = require('../models/notifikasiModel');
+import __upload = require('../middleware/upload');
+const { getStoredUploadPath, toUploadUrl, removeLocalUpload } = __upload;
 const { passwordSchema } = passwordValidation;
 
 const JENIS_TEMPAT: string[] = ['Rumah Tangga', 'Sekolah', 'Kantor', 'Usaha'];
@@ -357,11 +357,11 @@ export const uploadFoto = async (req: UploadRequest, res: Response, next: NextFu
       return res.status(422).json({ success: false, message: 'File foto wajib dikirim (field: foto)' });
     }
     const [[old]] = await db.query('SELECT foto FROM nasabah WHERE user_id = ? LIMIT 1', [authUser.id]);
-    const relPath = `foto-nasabah/${file.filename}`;
+    const relPath = getStoredUploadPath('foto-nasabah', file);
     await db.query('UPDATE nasabah SET foto = ? WHERE user_id = ?', [relPath, authUser.id]);
-    if (old?.foto) fs.unlink(path.join(process.cwd(), 'uploads', old.foto), () => {});
+    if (old?.foto) removeLocalUpload(old.foto);
 
-    res.json({ success: true, data: { foto: relPath, url: `/uploads/${relPath}` } });
+    res.json({ success: true, data: { foto: relPath, url: toUploadUrl(relPath) } });
   } catch (err) {
     next(err);
   }

@@ -1,7 +1,7 @@
-import fs = require('fs');
-import path = require('path');
 import pool = require('../config/db');
 import notifikasiModel = require('../models/notifikasiModel');
+import __upload = require('../middleware/upload');
+const { getStoredUploadPath, removeLocalUpload } = __upload;
 
 const httpError = (message, status) => Object.assign(new Error(message), { status });
 
@@ -16,7 +16,7 @@ const parseId = (v) => {
 };
 
 const removeFile = (file) => {
-  if (file && file.path) fs.unlink(file.path, () => {});
+  removeLocalUpload(file);
 };
 
 const formatSetoran = (r) => ({
@@ -138,7 +138,7 @@ export const create = async (req, res, next) => {
       rows.push([null, jenisId, berat, j[0].harga_per_kg, j[0].poin_per_kg, subtotal, poin]);
     }
 
-    const bukti = req.file ? `bukti-timbangan/${req.file.filename}` : null;
+    const bukti = getStoredUploadPath('bukti-timbangan', req.file);
 
     const [result] = await conn.query(
       `INSERT INTO setoran (nasabah_id, status, sumber, total_berat, total_nilai, total_poin, bukti_timbangan, catatan)

@@ -1,4 +1,5 @@
-import fs = require('fs');
+import __upload = require('./upload');
+const { removeLocalUpload } = __upload;
 
 // source: 'body' (default) atau 'query'
 export = (schema, source = 'body') => (req, res, next) => {
@@ -6,7 +7,7 @@ export = (schema, source = 'body') => (req, res, next) => {
   const result = schema.safeParse(input);
 
   if (!result.success) {
-    if (req.file) fs.unlink(req.file.path, () => {}); // buang file yang sudah terlanjur terupload
+    if (req.file) removeLocalUpload(req.file); // buang file yang sudah terlanjur terupload
 
     const errors = {};
     for (const issue of result.error.issues) {

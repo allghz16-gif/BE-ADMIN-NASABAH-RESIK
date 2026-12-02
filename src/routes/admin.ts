@@ -5,7 +5,7 @@ import db = require('../config/db');
 import __module1 = require('../utils/response');
 const { success, fail } = __module1;
 import __module2 = require('../middleware/upload');
-const { uploadImage } = __module2;
+const { uploadImage, getStoredUploadPath, toUploadUrl } = __module2;
 import __module3 = require('../middleware/auth');
 const { verifyToken, onlyAdmin } = __module3;
 import passwordValidation = require('../validators/passwordValidator');
@@ -25,7 +25,7 @@ router.get('/profile', async (req, res) => {
     const admin = rows[0];
     const dataWithFoto = {
       ...admin,
-      foto_url: admin.foto ? `/uploads/${admin.foto}` : null,
+      foto_url: toUploadUrl(admin.foto),
     };
     return success(res, dataWithFoto);
   } catch (err) {
@@ -38,7 +38,7 @@ router.get('/profile', async (req, res) => {
 router.put('/profile', uploadImage('foto-admin'), async (req, res) => {
   try {
     const { nama, email, telepon, password_baru } = req.body;
-    const foto = req.file ? `foto-admin/${req.file.filename}` : undefined;
+    const foto = getStoredUploadPath('foto-admin', req.file) ?? undefined;
     let passwordHash;
 
     if (password_baru !== undefined) {
@@ -83,7 +83,7 @@ router.put('/profile', uploadImage('foto-admin'), async (req, res) => {
     const updated = updatedRows[0];
     const resultData = {
       ...updated,
-      foto_url: updated.foto ? `/uploads/${updated.foto}` : null,
+      foto_url: toUploadUrl(updated.foto),
     };
 
     return success(res, resultData, 'Profil berhasil diperbarui');

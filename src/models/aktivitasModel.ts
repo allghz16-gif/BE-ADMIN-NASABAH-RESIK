@@ -1,4 +1,6 @@
 import db = require('../config/db');
+import __upload = require('../middleware/upload');
+const { toUploadUrl } = __upload;
 
 const EVENT_TIME = `CASE
   WHEN s.status = 'verifikasi' THEN s.created_at
@@ -77,7 +79,7 @@ export const findAll = async ({ page, limit, periode, search, status, tier }: Fi
       nasabah_id: Number(item.nasabah_id),
       total_berat: Number(item.total_berat),
       total_poin: Number(item.total_poin),
-      foto_url: item.foto ? `/uploads/${item.foto}` : null,
+      foto_url: toUploadUrl(item.foto),
     })),
     total: Number(total),
     page,
