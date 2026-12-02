@@ -14,9 +14,10 @@ app.set('trust proxy', 1);
 // cross-origin supaya gambar di /uploads bisa dimuat dari frontend yang beda port
 app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
 
-// Daftar origin yang diizinkan (Next.js admin & Flutter web / port lokal pengembangan)
+// Daftar origin yang diizinkan (dukung beberapa frontend production yang dipisah koma)
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  ...(process.env.FRONTEND_URL || '').split(',').map((origin) => origin.trim()),
+  'https://resik-rho.vercel.app',
   'http://localhost:3000',
   'http://localhost:49728',
   'http://127.0.0.1:49728'

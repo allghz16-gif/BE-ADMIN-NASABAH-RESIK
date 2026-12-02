@@ -25,7 +25,9 @@ const signToken = (user, remember) =>
 
 const cookieBase = {
   httpOnly: true,
-  sameSite: 'lax',
+  // Frontend admin di Vercel dan API berada pada domain berbeda.
+  // SameSite=Lax tidak mengirim cookie pada fetch lintas site.
+  sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
   secure: process.env.NODE_ENV === 'production',
   path: '/',
 };
